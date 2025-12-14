@@ -44,12 +44,15 @@ class SourceApp: public P2P::Client::Observer, public P2P::Peer::Observer {
 
     void scan();
     bool connect(uint peer_index);
+    void EnableLearningMode(const std::string& output_file = "");
 
   private:
     std::unique_ptr<P2P::Client> p2p_client_;
     std::unique_ptr<MiracBrokerSource> source_;
     std::map<uint, P2P::Peer*>peers_;
     uint peer_index_;
+    bool learning_mode_enabled_;
+    std::string learning_mode_file_;
 };
 
 #endif // SOURCE_APP_H

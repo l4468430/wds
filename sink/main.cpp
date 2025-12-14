@@ -88,11 +88,15 @@ int main (int argc, char *argv[])
     InitGlibLogging();
     char* hostname = NULL;
     int port = 7236;
+    gboolean learning_mode = FALSE;
+    char* learning_mode_file = NULL;
     std::unique_ptr<SinkApp> app;
 
     GOptionEntry main_entries[] = {
         { "hostname", 0, 0, G_OPTION_ARG_STRING, &hostname, "Specify remote hostname (for debugging purposes)", "host"},
         { "rtsp_port", 0, 0, G_OPTION_ARG_INT, &port, "Specify remote RTSP port number (for debugging purposes), 7236 by default", "rtsp_port"},
+        { "learning-mode", 'l', 0, G_OPTION_ARG_NONE, &learning_mode, "Enable learning mode to capture RTSP messages", NULL},
+        { "learning-mode-file", 0, 0, G_OPTION_ARG_STRING, &learning_mode_file, "File to save learning mode data (requires --learning-mode)", "file"},
         { NULL }
     };
 
@@ -113,6 +117,16 @@ int main (int argc, char *argv[])
         g_free (hostname);
     } else {
         app.reset(new SinkApp());
+    }
+
+    // Enable learning mode if requested
+    if (learning_mode) {
+        std::string output_file = learning_mode_file ? std::string(learning_mode_file) : "";
+        app->EnableLearningMode(output_file);
+    }
+    
+    if (learning_mode_file) {
+        g_free(learning_mode_file);
     }
 
     GMainLoop *main_loop =  g_main_loop_new(NULL, TRUE);

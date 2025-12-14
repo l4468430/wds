@@ -93,10 +93,14 @@ int main (int argc, char *argv[])
 {
     InitGlibLogging();
     int port = 7236;
+    gboolean learning_mode = FALSE;
+    char* learning_mode_file = NULL;
 
     GOptionEntry main_entries[] =
     {
         { "rtsp_port", 0, 0, G_OPTION_ARG_INT, &(port), "Specify optional RTSP port number, 7236 by default", "rtsp_port"},
+        { "learning-mode", 'l', 0, G_OPTION_ARG_NONE, &learning_mode, "Enable learning mode to capture RTSP messages", NULL},
+        { "learning-mode-file", 0, 0, G_OPTION_ARG_STRING, &learning_mode_file, "File to save learning mode data (requires --learning-mode)", "file"},
         { NULL }
     };
 
@@ -113,6 +117,16 @@ int main (int argc, char *argv[])
     g_option_context_free(context);
 
     SourceApp app(port);
+
+    // Enable learning mode if requested
+    if (learning_mode) {
+        std::string output_file = learning_mode_file ? std::string(learning_mode_file) : "";
+        app.EnableLearningMode(output_file);
+    }
+    
+    if (learning_mode_file) {
+        g_free(learning_mode_file);
+    }
 
     GMainLoop *main_loop =  g_main_loop_new(NULL, TRUE);
     g_unix_signal_add(SIGINT, _sig_handler, main_loop);

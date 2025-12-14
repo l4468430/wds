@@ -88,6 +88,13 @@ gboolean MiracBroker::receive_cb (gint fd, GIOCondition condition)
     try {
         if (connection_->Receive(msg)) {
             WDS_VLOG("Received RTSP message:\n%s", msg.c_str());
+            
+            // Record in learning mode if enabled
+            if (learning_mode_ && learning_mode_->IsEnabled()) {
+                std::string peer_addr = get_peer_address();
+                learning_mode_->RecordReceivedMessage(msg, peer_addr);
+            }
+            
             got_message (msg);
         }
     } catch (const MiracConnectionLostException &exception) {
@@ -174,7 +181,14 @@ unsigned short MiracBroker::get_host_port() const
 
 std::string MiracBroker::get_peer_address() const
 {
-    return connection_->GetPeerAddress();
+    if (!connection_) {
+        return "";
+    }
+    try {
+        return connection_->GetPeerAddress();
+    } catch (...) {
+        return "";
+    }
 }
 
 MiracBroker::MiracBroker (const std::string& listen_port):
@@ -221,6 +235,12 @@ MiracBroker::~MiracBroker ()
 
 void MiracBroker::SendRTSPData(const std::string& data) {
   WDS_VLOG("Sending RTSP message:\n%s", data.c_str());
+
+  // Record in learning mode if enabled
+  if (learning_mode_ && learning_mode_->IsEnabled()) {
+    std::string peer_addr = connection_ ? get_peer_address() : "";
+    learning_mode_->RecordSentMessage(data, peer_addr);
+  }
 
   if (connection_ && !connection_->Send(data))
       g_unix_fd_add(connection_->GetHandle(), G_IO_OUT,
@@ -283,5 +303,31 @@ int MiracBroker::GetNextCSeq(int* initial_peer_cseq) const {
     send_cseq_ *= 2;
 
   return send_cseq_;
+}
+
+void MiracBroker::EnableLearningMode(const std::string& output_file) {
+  if (!learning_mode_) {
+    learning_mode_.reset(new wds::LearningMode());
+  }
+  std::string peer_addr;
+  try {
+    peer_addr = connection_ ? get_peer_address() : "";
+  } catch (...) {
+    peer_addr = "";
+  }
+  learning_mode_->Enable(output_file, peer_addr);
+}
+
+void MiracBroker::DisableLearningMode() {
+  if (learning_mode_) {
+    learning_mode_->Disable();
+  }
+}
+
+std::string MiracBroker::GetLearningModeReport() const {
+  if (learning_mode_ && learning_mode_->IsEnabled()) {
+    return learning_mode_->GenerateReport();
+  }
+  return "";
 }
 
