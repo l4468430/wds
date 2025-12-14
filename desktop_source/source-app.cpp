@@ -80,10 +80,16 @@ void SourceApp::on_availability_changed(P2P::Peer *peer)
         return;
 
     std::cout << "* Connected to " << peer->remote_host()  << std::endl;
+    
+    // Enable learning mode when connection is established if it was requested
+    if (learning_mode_enabled_ && source_ && !source_->IsLearningModeEnabled()) {
+        source_->EnableLearningMode(learning_mode_file_);
+    }
 }
 
 SourceApp::SourceApp(int port) :
-    peer_index_(0)
+    peer_index_(0),
+    learning_mode_enabled_(false)
 {
     // Create a information element for a simple WFD Source
     P2P::InformationElement ie;
@@ -104,6 +110,17 @@ SourceApp::SourceApp(int port) :
     p2p_client_.reset(new P2P::Client(array, this));
 
     source_.reset(new MiracBrokerSource(port));
+    if (learning_mode_enabled_) {
+        source_->EnableLearningMode(learning_mode_file_);
+    }
+}
+
+void SourceApp::EnableLearningMode(const std::string& output_file) {
+    learning_mode_enabled_ = true;
+    learning_mode_file_ = output_file;
+    if (source_) {
+        source_->EnableLearningMode(output_file);
+    }
 }
 
 SourceApp::~SourceApp()

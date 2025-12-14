@@ -33,6 +33,7 @@ class SinkApp: public P2P::Client::Observer, public P2P::Peer::Observer {
   SinkApp(const std::string& hostname, int port);
   ~SinkApp();
 
+  void EnableLearningMode(const std::string& output_file = "");
   Sink& sink() { return *sink_; }
 
   void on_peer_added(P2P::Client *client, std::shared_ptr<P2P::Peer> peer) override;
@@ -46,6 +47,8 @@ class SinkApp: public P2P::Client::Observer, public P2P::Peer::Observer {
   std::unique_ptr<P2P::Client> p2p_client_;
   std::unique_ptr<Sink> sink_;
   P2P::Peer *peer_;
+  bool learning_mode_enabled_;
+  std::string learning_mode_file_;
 };
 
 #endif // SINK_APP_H

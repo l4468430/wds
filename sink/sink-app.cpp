@@ -47,6 +47,9 @@ void SinkApp::on_availability_changed(P2P::Peer *peer)
         std::cout << "* Connecting to source at " << peer->remote_host() << ":" << ntohs(peer->remote_port()) << std::endl;
 
         sink_.reset(new Sink (peer->remote_host(), ntohs(peer->remote_port()), peer->local_host()));
+        if (learning_mode_enabled_) {
+            sink_->EnableLearningMode(learning_mode_file_);
+        }
         peer_ = peer;
     } else if (sink_ && !peer->is_available() && peer == peer_) {
         std::cout << "* Source unavailable" << std::endl;
@@ -56,7 +59,15 @@ void SinkApp::on_availability_changed(P2P::Peer *peer)
     }
 }
 
-SinkApp::SinkApp(){
+void SinkApp::EnableLearningMode(const std::string& output_file) {
+    learning_mode_enabled_ = true;
+    learning_mode_file_ = output_file;
+    if (sink_) {
+        sink_->EnableLearningMode(output_file);
+    }
+}
+
+SinkApp::SinkApp() : learning_mode_enabled_(false) {
     // Create a information element for a simple WFD Sink
     P2P::InformationElement ie;
     auto sub_element = P2P::new_subelement(P2P::DEVICE_INFORMATION);
@@ -79,11 +90,14 @@ SinkApp::SinkApp(){
     p2p_client_.reset(new P2P::Client(array, this));
 }
 
-SinkApp::SinkApp(const std::string& hostname, int port)
+SinkApp::SinkApp(const std::string& hostname, int port) : learning_mode_enabled_(false)
 {
     std::cout << "* Connecting to peer at " << hostname << ":" << port << std::endl;
 
     sink_.reset(new Sink (hostname, port, ""));
+    if (learning_mode_enabled_) {
+        sink_->EnableLearningMode(learning_mode_file_);
+    }
 }
 
 SinkApp::~SinkApp() {

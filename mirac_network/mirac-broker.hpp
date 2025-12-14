@@ -30,6 +30,7 @@
 
 #include "libwds/public/peer.h"
 #include "mirac-network.hpp"
+#include "learning_mode.h"
 
 class MiracBroker : public wds::Peer::Delegate
 {
@@ -58,6 +59,12 @@ class MiracBroker : public wds::Peer::Delegate
         virtual void got_message(const std::string& data) {}
         virtual void on_connected() {};
         virtual void on_connection_failure(ConnectionFailure failure) {};
+
+        // Learning mode support
+        void EnableLearningMode(const std::string& output_file = "");
+        void DisableLearningMode();
+        bool IsLearningModeEnabled() const { return learning_mode_ && learning_mode_->IsEnabled(); }
+        std::string GetLearningModeReport() const;
 
     private:
         static gboolean send_cb (gint fd, GIOCondition condition, gpointer data_ptr);
@@ -93,6 +100,8 @@ class MiracBroker : public wds::Peer::Delegate
         uint connect_wait_id_;
         uint connect_timeout_;
         static const uint connect_wait_ = 200;
+
+        std::unique_ptr<wds::LearningMode> learning_mode_;
 };
 
 
